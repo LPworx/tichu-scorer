@@ -72,7 +72,8 @@ export default function App() {
     return Array.isArray(h) ? h : [];
   });
   const [tab, setTab] = useState("score");
-  const [histView, setHistView] = useState("game");
+  const [pastOpen, setPastOpen] = useState(false);
+  const [jobTick, setJobTick] = useState(0);
   const [openRound, setOpenRound] = useState(null);
   const [flashRound, setFlashRound] = useState(null);
   const [openGame, setOpenGame] = useState(null);
@@ -108,14 +109,16 @@ export default function App() {
   useEffect(() => writeJSON(DATA_KEY, game), [game]);
   useEffect(() => writeJSON(HISTORY_KEY, past), [past]);
 
-  // After a tab switch: plain switches go to the top; edit flows scroll to the editor / the round.
+  // Switching tabs starts at the top of the page.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+
+  // Edit flows: scroll up to the editor, or back down to the round that was just edited.
   useLayoutEffect(() => {
     const job = pending.current;
     pending.current = null;
-    if (!job) {
-      window.scrollTo(0, 0);
-      return undefined;
-    }
+    if (!job) return undefined;
     let raf1 = 0;
     let raf2 = 0;
     let poll = 0;
@@ -132,7 +135,7 @@ export default function App() {
       cancelAnimationFrame(raf2);
       clearInterval(poll);
     };
-  }, [tab]);
+  }, [jobTick]);
 
   useEffect(() => {
     if (flashRound === null) return undefined;
@@ -182,12 +185,11 @@ export default function App() {
   const removeCall = (i) => setEntry((e) => ({ ...e, calls: e.calls.filter((_, k) => k !== i) }));
 
   // ---- Saving, editing, cancelling ----
-  function backToHistory(index) {
-    if (tab !== "history") pending.current = { kind: "round", index };
-    setHistView("game");
+  function backToRound(index) {
+    pending.current = { kind: "round", index };
     setOpenRound(index);
     setFlashRound(index);
-    setTab("history");
+    setJobTick((n) => n + 1);
   }
 
   function saveCurrent() {
@@ -208,7 +210,7 @@ export default function App() {
     }));
     if (res.mode === "edit") {
       showToast(`Round ${res.index + 1} updated`);
-      backToHistory(res.index);
+      backToRound(res.index);
     } else {
       showToast(`Round ${res.index + 1} saved`);
       window.scrollTo({ top: 0, behavior: "auto" });
@@ -221,23 +223,23 @@ export default function App() {
       setManual({ index: i });
       return;
     }
-    if (tab !== "score") pending.current = { kind: "editor" };
+    pending.current = { kind: "editor" };
     setGame((g) => ({ ...g, editing: i, entry: normalizeEntry(r.e), draft: g.editing === null ? g.entry : g.draft }));
     setSheetOpen(false);
-    setTab("score");
+    setJobTick((n) => n + 1);
   }
 
   function cancelEdit() {
     const idx = editing;
     setGame((g) => ({ ...g, editing: null, entry: g.draft || newEntry(), draft: null }));
-    backToHistory(idx);
+    backToRound(idx);
   }
 
   function saveManual(index, d1, d2) {
     patch({ rounds: setRoundTotals(rounds, index, d1, d2) });
     setManual(null);
     showToast(`Round ${index + 1} updated`);
-    backToHistory(index);
+    backToRound(index);
   }
 
   function removeRound(index) {
@@ -416,7 +418,7 @@ export default function App() {
           </div>
         </div>
         <nav className="tabs" role="tablist" aria-label="Sections">
-          {[["score", "Score"], ["history", "History"], ["rules", "Rules"]].map(([id, label]) => (
+          {[["score", "Score"], ["rules", "Rules"]].map(([id, label]) => (
             <button key={id} className="tab" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
@@ -499,19 +501,10 @@ export default function App() {
                 </button>
               </div>
             </section>
-          </>
-        )}
 
-        {tab === "history" && (
-          <div className="hist">
-            {board}
-            <div className="seg" role="tablist" aria-label="History view">
-              <button role="tab" aria-selected={histView === "game"} onClick={() => setHistView("game")}>This game<span className="count">{rounds.length}</span></button>
-              <button role="tab" aria-selected={histView === "past"} onClick={() => setHistView("past")}>Past games<span className="count">{past.length}</span></button>
-            </div>
-
-            {histView === "game" && (
-              rounds.length === 0 ? (
+            <section className="hist" aria-label="Round history">
+              <h2 className="hist-title">Round history{rounds.length > 0 && <span className="count">{rounds.length}</span>}</h2>
+              {rounds.length === 0 ? (
                 <div className="rounds"><div className="empty"><b>No rounds yet</b>Saved rounds appear here, and you can edit any of them.</div></div>
               ) : (
                 <div className="rounds">
@@ -520,19 +513,15 @@ export default function App() {
                   </div>
                   {rows.map(renderRound).reverse()}
                 </div>
-              )
-            )}
-            {histView === "game" && (
-              <div className="hist-actions">
-                <button className="btn btn-outline btn-block" onClick={() => setTab("score")}><PlusIcon size={18} /> Add Round</button>
-              </div>
-            )}
-
-            {histView === "past" && (
-              past.length === 0 ? (
-                <div className="rounds"><div className="empty"><b>No games yet</b>Completed games will appear here.</div></div>
-              ) : (
-                past.map((g) => {
+              )}
+              <button className="btn btn-outline btn-block past-toggle" aria-expanded={pastOpen} onClick={() => setPastOpen((o) => !o)}>
+                Past games ({past.length})
+              </button>
+              {pastOpen && (
+                past.length === 0 ? (
+                  <div className="rounds"><div className="empty"><b>No games yet</b>Completed games will appear here.</div></div>
+                ) : (
+                  past.map((g) => {
                   const open = openGame === g.id;
                   const side = (t) => {
                     const name = t === 1 ? g.team1 : g.team2;
@@ -570,9 +559,10 @@ export default function App() {
                     </div>
                   );
                 })
-              )
-            )}
-          </div>
+                )
+              )}
+            </section>
+          </>
         )}
 
         {tab === "rules" && <Rules />}

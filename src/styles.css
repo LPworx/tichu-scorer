@@ -276,7 +276,10 @@
 .tsr .hint { margin-top: 8px; color: var(--muted); font-size: 13px; text-align: center; }
 
 /* ---- History ---- */
-.tsr .hist .seg { margin: 10px 0 12px; }
+.tsr .hist { margin-top: 22px; }
+.tsr .hist-title { margin: 0 4px 10px; font-size: 16px; font-weight: 700; }
+.tsr .hist-title .count { margin-left: 8px; color: var(--muted); font-weight: 600; }
+.tsr .past-toggle { margin: 14px 0 10px; }
 .tsr .rounds { background: var(--surface); border-radius: var(--r-card); overflow: hidden; }
 .tsr .r-head, .tsr .r-row { display: grid; grid-template-columns: 30px 1fr 1fr 1.3fr 18px; align-items: center; gap: 6px; padding: 0 12px; }
 .tsr .r-head { height: 38px; color: var(--muted); font-size: 12px; font-weight: 700; }
