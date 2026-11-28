@@ -72,7 +72,6 @@ export default function App() {
     return Array.isArray(h) ? h : [];
   });
   const [tab, setTab] = useState("score");
-  const [pastOpen, setPastOpen] = useState(false);
   const [jobTick, setJobTick] = useState(0);
   const [openRound, setOpenRound] = useState(null);
   const [flashRound, setFlashRound] = useState(null);
@@ -418,7 +417,7 @@ export default function App() {
           </div>
         </div>
         <nav className="tabs" role="tablist" aria-label="Sections">
-          {[["score", "Score"], ["rules", "Rules"]].map(([id, label]) => (
+          {[["score", "Score"], ["history", "History"], ["rules", "Rules"]].map(([id, label]) => (
             <button key={id} className="tab" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
@@ -514,10 +513,14 @@ export default function App() {
                   {rows.map(renderRound).reverse()}
                 </div>
               )}
-              <button className="btn btn-outline btn-block past-toggle" aria-expanded={pastOpen} onClick={() => setPastOpen((o) => !o)}>
-                Past games ({past.length})
-              </button>
-              {pastOpen && (
+            </section>
+          </>
+        )}
+
+        {tab === "history" && (
+          <section className="hist hist-past" aria-label="Past games">
+            <h2 className="hist-title">Past games{past.length > 0 && <span className="count">{past.length}</span>}</h2>
+            {
                 past.length === 0 ? (
                   <div className="rounds"><div className="empty"><b>No games yet</b>Completed games will appear here.</div></div>
                 ) : (
@@ -560,9 +563,8 @@ export default function App() {
                   );
                 })
                 )
-              )}
-            </section>
-          </>
+            }
+          </section>
         )}
 
         {tab === "rules" && <Rules />}
