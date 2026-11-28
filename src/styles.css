@@ -1,20 +1,23 @@
-/* Tichu Scorer 2.0 styles. Flat charcoal surfaces, muted gold + jade team colors, off-white text.
+/* Tichu Scorer styles. Flat parchment surfaces, vermilion + deep jade team colors, ink text.
    Everything is scoped under .tsr so it cannot affect other pages. No gradients, glows or shadows. */
 
 .tsr {
-  --bg: #18191b;
-  --surface: #212326;
-  --surface-2: #2b2d31;
-  --line: #383b40;
-  --text: #ece8de;
-  --muted: #a4a6a9;
-  --gold: #d3a94f;
-  --jade: #52b393;
-  --bad: #e8928a;
-  --gold-tint: #3a362c;
-  --jade-tint: #283735;
-  --bad-tint: #3d3234;
-  --edit-tint: #2d2c29;
+  /* Parchment palette. --gold is team 1 (vermilion) and the main accent; --jade is team 2. */
+  --bg: #ece0c3;
+  --surface: #f7efd9;
+  --surface-2: #eadcb9;
+  --line: #b9a679;
+  --text: #2a2019;
+  --muted: #655545;
+  --gold: #a8261d;
+  --jade: #195c46;
+  --bad: #a8261d;
+  --gold-tint: #f0d3c6;
+  --jade-tint: #cfe1cf;
+  --bad-tint: #f0d3c6;
+  --edit-tint: #f1e4bd;
+  --on-accent: #fff6e4;
+  --wash: rgba(42, 32, 25, 0.07);
   --r-card: 16px;
   --r-ctl: 12px;
   --hdr-h: 96px;
@@ -50,9 +53,11 @@
   background: var(--bg);
   padding-top: env(safe-area-inset-top);
 }
+/* Four suit colors (jade, pagoda, star, sword) as a flat stripe. */
+.tsr .hdr::after { content: ""; display: block; height: 4px; margin: 0 16px; background: linear-gradient(to right, #2f9e7a 25%, #3f7fd0 25% 50%, #d9502f 50% 75%, #6e747c 75%); }
 .tsr .bar { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 6px 0 16px; }
 .tsr .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.tsr .brand-logo { height: 26px; width: auto; display: block; }
+.tsr .brand-logo { height: 26px; width: auto; display: block; filter: brightness(0); opacity: 0.85; }
 .tsr .brand-title { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
 .tsr .menu-wrap { position: relative; }
 .tsr .icon-btn {
@@ -91,7 +96,7 @@
 .tsr .score-card.won { border-color: var(--tc); }
 .tsr .team-name {
   display: block; width: 100%; height: 30px; padding: 0 8px; border: 0; border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04); color: var(--tc); text-align: center;
+  background: var(--wash); color: var(--tc); text-align: center;
   font-weight: 700; font-size: 16px; text-overflow: ellipsis;
 }
 .tsr .team-name:focus { background: var(--surface-2); }
@@ -104,7 +109,7 @@
 .tsr .target { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px 0 0; color: var(--muted); font-size: 14px; }
 .tsr .target-input {
   width: 72px; height: 32px; padding: 0; border: 0; border-radius: 8px; text-align: center;
-  background: rgba(255, 255, 255, 0.04); color: var(--text); font-weight: 700; font-size: 16px;
+  background: var(--wash); color: var(--text); font-weight: 700; font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 .tsr .target-input:focus { background: var(--surface-2); }
@@ -130,7 +135,7 @@
 }
 .tsr .btn:active:not(:disabled) { opacity: 0.85; }
 .tsr .btn:disabled { opacity: 0.45; }
-.tsr .btn-primary { width: 100%; min-height: 52px; background: var(--gold); color: var(--bg); font-size: 17px; }
+.tsr .btn-primary { width: 100%; min-height: 52px; background: var(--gold); color: var(--on-accent); font-size: 17px; }
 .tsr .btn-accent { background: transparent; border-color: var(--gold); color: var(--gold); }
 .tsr .btn-outline { background: transparent; border-color: var(--line); }
 .tsr .btn-ghost { background: transparent; color: var(--muted); }
@@ -157,7 +162,7 @@
   text-align: center; font-weight: 700; line-height: 1; font-size: clamp(36px, 12vw, 44px);
   font-variant-numeric: tabular-nums;
 }
-.tsr .pts-input:focus { background: rgba(255, 255, 255, 0.06); }
+.tsr .pts-input:focus { background: rgba(42, 32, 25, 0.1); }
 .tsr .pts-input[readonly] { pointer-events: none; }
 .tsr .pts-cell.dim .pts-input, .tsr .pts-cell.dim .stepper { opacity: 0.4; }
 .tsr .stepper { display: flex; gap: 8px; width: 100%; }
@@ -238,7 +243,7 @@
 .tsr .warn { margin: 0 0 8px; color: var(--bad); font-size: 13px; font-weight: 600; text-align: center; }
 
 /* ---- Call sheet + confirm modal ---- */
-.tsr .backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.6); }
+.tsr .backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(42, 32, 25, 0.55); }
 .tsr .backdrop.sheet { align-items: flex-end; padding: 0; }
 .tsr .modal { width: 100%; max-width: 340px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 20px; }
 .tsr .modal-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
@@ -261,8 +266,8 @@
 .tsr .seg button { min-width: 0; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px; }
 .tsr .seg button:disabled { opacity: 0.35; }
 .tsr .seg button[aria-pressed="true"], .tsr .seg button[aria-selected="true"] { background: var(--text); color: var(--bg); }
-.tsr .seg .t1[aria-pressed="true"] { background: var(--gold); color: var(--bg); }
-.tsr .seg .t2[aria-pressed="true"] { background: var(--jade); color: var(--bg); }
+.tsr .seg .t1[aria-pressed="true"] { background: var(--gold); color: var(--on-accent); }
+.tsr .seg .t2[aria-pressed="true"] { background: var(--jade); color: var(--on-accent); }
 .tsr .seg .count { margin-left: 6px; opacity: 0.75; font-weight: 600; }
 .tsr .rbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .tsr .rbtn {
@@ -349,7 +354,7 @@
 
 /* ---- Footer + toast ---- */
 .tsr .foot { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 22px 16px 4px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.4px; }
-.tsr .foot img { height: 22px; width: auto; opacity: 0.8; }
+.tsr .foot-logo { height: 22px; width: auto; filter: brightness(0); opacity: 0.5; }
 .tsr .toast-wrap { position: fixed; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 60; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
 .tsr .toast {
   display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px;

@@ -570,7 +570,7 @@ export default function App() {
         {tab === "rules" && <Rules />}
 
         <footer className="foot">
-          <img src="./logo.png" alt="" />
+          <img className="foot-logo" src="./logo.png" alt="" />
           <span>Tichu Scorer {"·"} v{APP_VERSION}</span>
         </footer>
       </main>
