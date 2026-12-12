@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import {
-  CARD_MIN, CARD_MAX, CARD_STEP, CALL_POINTS, MAX_CALLS_PER_TEAM,
-  clampCard, snapCard, validateEntry, withCall, fmtDelta,
+  clampCard, snapCard,
 } from "./logic.js";
 
 // ---- Icons (inline SVG, no dependencies) ----------------------------------------------------
@@ -106,31 +105,6 @@ export function TargetInput({ value, onCommit }) {
   );
 }
 
-const TICKS = [-25, 0, 25, 50, 75, 100, 125];
-
-/** One slider for both teams: the thumb is team 1's card points, team 2 gets the rest. */
-export function SplitSlider({ value, onChange, disabled, label, valueText }) {
-  const span = CARD_MAX - CARD_MIN;
-  const v = Math.min(CARD_MAX, Math.max(CARD_MIN, value));
-  return (
-    <div className={"slider" + (disabled ? " off" : "")} style={{ "--p": (v - CARD_MIN) / span }}>
-      <div className="rail" aria-hidden="true"><i className="f1" /><i className="f2" /></div>
-      <input
-        className="range" type="range" min={CARD_MIN} max={CARD_MAX} step={CARD_STEP} value={v}
-        disabled={disabled} aria-label={label} aria-valuetext={valueText}
-        onChange={(e) => onChange(parseInt(e.target.value, 10))}
-      />
-      <div className="ticks" aria-hidden="true">
-        {TICKS.map((t) => (
-          <span key={t} className="tick" style={{ "--tp": (t - CARD_MIN) / span }}>
-            {t < 0 ? "−" + Math.abs(t) : t}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // ---- Dialogs --------------------------------------------------------------------------------
 
 function useEscape(onClose) {
@@ -183,61 +157,6 @@ export function ManualTotals({ names, index, round, onSave, onClose }) {
           <button className="btn btn-outline" onClick={onClose}>Cancel</button>
           <button className="btn btn-accent" disabled={!valid} onClick={() => onSave(n1, n2)}>Save Changes</button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** Bottom sheet: pick team, Tichu or Grand, then tap Made or Failed to add the call. */
-export function CallSheet({ names, entry, last, onAdd, onClose }) {
-  const full = (t) => entry.calls.filter((c) => c.team === t).length >= MAX_CALLS_PER_TEAM;
-  const [team, setTeam] = useState(() => (full(last.team) ? (last.team === 1 ? 2 : 1) : last.team));
-  const [type, setType] = useState(last.type);
-  const firstRef = useRef(null);
-  useEscape(onClose);
-  useEffect(() => firstRef.current?.focus(), []);
-
-  const check = (result) => validateEntry(withCall(entry, { team, type, result }), names);
-  const made = check("made");
-  const failed = check("failed");
-  const pts = CALL_POINTS[type];
-  const hints = [];
-  if (full(team)) hints.push(`${names[team - 1]} already has two calls.`);
-  else {
-    if (!made.ok) hints.push(made.message);
-    if (!failed.ok && failed.message !== made.message) hints.push(failed.message);
-  }
-
-  return (
-    <div className="backdrop sheet" onClick={onClose}>
-      <div className="sheet-panel" role="dialog" aria-modal="true" aria-label="Add call" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-head">
-          <h2 className="sheet-title">Add call</h2>
-          <button className="icon-btn" aria-label="Close" onClick={onClose}><CrossIcon /></button>
-        </div>
-        <div className="sheet-label">Team</div>
-        <div className="seg">
-          {[1, 2].map((t) => (
-            <button key={t} ref={t === team ? firstRef : null} className={"t" + t} aria-pressed={team === t} disabled={full(t) && team !== t} onClick={() => setTeam(t)}>
-              {names[t - 1]}
-            </button>
-          ))}
-        </div>
-        <div className="sheet-label">Call</div>
-        <div className="seg">
-          <button aria-pressed={type === "t"} onClick={() => setType("t")}>Tichu (+100)</button>
-          <button aria-pressed={type === "g"} onClick={() => setType("g")}>Grand (+200)</button>
-        </div>
-        <div className="sheet-label">Result</div>
-        <div className="rbtns">
-          <button className="rbtn made" disabled={!made.ok} onClick={() => onAdd({ team, type, result: "made" })}>
-            <span>Made</span><small>{fmtDelta(pts)}</small>
-          </button>
-          <button className="rbtn failed" disabled={!failed.ok} onClick={() => onAdd({ team, type, result: "failed" })}>
-            <span>Failed</span><small>{fmtDelta(-pts)}</small>
-          </button>
-        </div>
-        {hints.map((h) => <p className="hint" key={h}>{h}</p>)}
       </div>
     </div>
   );

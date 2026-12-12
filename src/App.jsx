@@ -1,13 +1,13 @@
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
-  CARD_MIN, CARD_MAX, CARD_STEP, CALL_NAME, FINISH_POINTS,
+  CARD_MIN, CARD_MAX, CARD_STEP, CALL_NAME, CALL_POINTS, FINISH_POINTS, MAX_CALLS_PER_TEAM,
   newEntry, setCardPoints, snapCard, normalizeEntry, validateEntry, withCall, callValue,
   computeRound, fmtDelta, runningTotals, gameStatus, progressFraction, saveRound, deleteRound,
   setRoundTotals, makeGameRecord, loadGame,
 } from "./logic.js";
 import {
   KebabIcon, PlusIcon, MinusIcon, CheckIcon, CrossIcon, ChevronIcon, ShareIcon, ResetIcon, TrashIcon,
-  ScoreInput, TeamNameInput, TargetInput, SplitSlider, ConfirmModal, ManualTotals, CallSheet, Rules,
+  ScoreInput, TeamNameInput, TargetInput, ConfirmModal, ManualTotals, Rules,
 } from "./ui.jsx";
 import { APP_VERSION } from "./version.js";
 
@@ -78,7 +78,6 @@ export default function App() {
   const [openGame, setOpenGame] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirm, setConfirm] = useState(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [manual, setManual] = useState(null);
   const [toast, setToast] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -87,7 +86,6 @@ export default function App() {
   const editorRef = useRef(null);
   const pending = useRef(null); // scroll job to run after the next tab switch renders
   const lock = useRef(false); // blocks duplicate Save taps
-  const lastCall = useRef({ team: 1, type: "t" });
   const toastTimer = useRef(0);
 
   const { entry, editing, rounds, target } = game;
@@ -101,8 +99,6 @@ export default function App() {
   const prior = isEditing ? rounds[editing] : null;
   const before1 = status.total1 - (prior ? prior.d1 : 0);
   const before2 = status.total2 - (prior ? prior.d2 : 0);
-  const canAddCall = [1, 2].some((t) =>
-    ["t", "g"].some((ty) => ["made", "failed"].some((r) => validateEntry(withCall(entry, { team: t, type: ty, result: r }), names).ok)));
 
   // Persist everything on change (same two localStorage keys as before).
   useEffect(() => writeJSON(DATA_KEY, game), [game]);
@@ -176,10 +172,21 @@ export default function App() {
     }
     setEntry((e) => ({ ...e, dbl: next }));
   }
-  function addCall(call) {
-    lastCall.current = { team: call.team, type: call.type };
+  // A new call starts as Made when the rules allow it, otherwise as Failed.
+  function addCall(team, type) {
+    const made = { team, type, result: "made" };
+    const call = validateEntry(withCall(entry, made), names).ok ? made : { ...made, result: "failed" };
     setEntry((e) => ({ ...e, calls: [...e.calls, call] }));
-    setSheetOpen(false);
+  }
+  // Only one player goes out first, so marking a call Made turns every other call to Failed.
+  function setCallResult(i, result) {
+    const calls = entry.calls.map((c, k) => (k === i ? { ...c, result } : result === "made" ? { ...c, result: "failed" } : c));
+    const check = validateEntry({ ...entry, calls }, names);
+    if (!check.ok && result === "made") {
+      showToast(check.message, "warn");
+      return;
+    }
+    setEntry((e) => ({ ...e, calls }));
   }
   const removeCall = (i) => setEntry((e) => ({ ...e, calls: e.calls.filter((_, k) => k !== i) }));
 
@@ -224,7 +231,6 @@ export default function App() {
     }
     pending.current = { kind: "editor" };
     setGame((g) => ({ ...g, editing: i, entry: normalizeEntry(r.e), draft: g.editing === null ? g.entry : g.draft }));
-    setSheetOpen(false);
     setJobTick((n) => n + 1);
   }
 
@@ -373,6 +379,28 @@ export default function App() {
         <button className={"finish-btn" + (selected ? " on" : "")} aria-pressed={selected} onClick={() => toggleFinish(team)}>
           {selected && <CheckIcon size={18} />}1{"–"}2 Finish
         </button>
+        <div className="tcalls" role="group" aria-label={`${name} calls`}>
+          <div className="tcalls-label">{name} calls</div>
+          {entry.calls.map((c, i) => c.team !== team ? null : (
+            <div className="tcall" key={i}>
+              <div className="tcall-top">
+                <span className="tcall-name">{c.type === "g" ? "Grand" : "Tichu"}</span>
+                <span className={"tcall-val" + (c.result === "failed" ? " neg" : "")}>{fmtDelta(callValue(c))}</span>
+                <button className="call-x" aria-label={`Remove ${name} ${CALL_NAME[c.type]} call`} onClick={() => removeCall(i)}><CrossIcon size={16} /></button>
+              </div>
+              <div className="mf">
+                <button className="made" aria-pressed={c.result === "made"} onClick={() => setCallResult(i, "made")}>Made</button>
+                <button className="failed" aria-pressed={c.result === "failed"} onClick={() => setCallResult(i, "failed")}>Failed</button>
+              </div>
+            </div>
+          ))}
+          {entry.calls.filter((c) => c.team === team).length < MAX_CALLS_PER_TEAM && (
+            <div className="add-calls">
+              <button className="add-call" aria-label={`Add Tichu call for ${name}`} onClick={() => addCall(team, "t")}>+ Tichu</button>
+              <button className="add-call" aria-label={`Add Grand Tichu call for ${name}`} onClick={() => addCall(team, "g")}>+ Grand</button>
+            </div>
+          )}
+        </div>
       </div>
     );
   };
@@ -454,29 +482,6 @@ export default function App() {
 
               <div className="pts-grid">{renderCell(1)}{renderCell(2)}</div>
               {!dbl && entry.pts1 + entry.pts2 !== 100 && <p className="warn" style={{ marginTop: 8 }}>Card points total {entry.pts1 + entry.pts2}, should be 100</p>}
-
-              <SplitSlider value={entry.pts1} disabled={dbl !== 0} label="Card points split"
-                valueText={`${names[0]} ${entry.pts1}, ${names[1]} ${entry.pts2}`} onChange={(v) => setPoints(1, v)} />
-
-              <div className="sec-head">
-                <div>
-                  <h3 className="sec-title">Tichu Calls</h3>
-                  {entry.calls.length === 0 && <p className="sec-sub">No calls this round</p>}
-                </div>
-                <button className="btn btn-accent btn-sm" disabled={!canAddCall} onClick={() => setSheetOpen(true)}><PlusIcon size={18} /> Add Call</button>
-              </div>
-              {entry.calls.length > 0 && (
-                <ul className="calls">
-                  {entry.calls.map((c, i) => (
-                    <li key={i} className={`call ${c.result} t${c.team}`}>
-                      <span className="call-ico">{c.result === "made" ? <CheckIcon size={15} /> : <CrossIcon size={15} />}</span>
-                      <span className="call-label"><b>{names[c.team - 1]}</b> {"—"} {CALL_NAME[c.type]}<span className="sr">, {c.result}</span></span>
-                      <span className={"call-val" + (c.result === "failed" ? " neg" : "")}>{fmtDelta(callValue(c))}</span>
-                      <button className="call-x" aria-label={`Remove ${names[c.team - 1]} ${CALL_NAME[c.type]} call`} onClick={() => removeCall(i)}><CrossIcon size={18} /></button>
-                    </li>
-                  ))}
-                </ul>
-              )}
 
               <div className="result" role="group" aria-label="Round result">
                 <div className="result-label">Round<br />result</div>
@@ -575,7 +580,6 @@ export default function App() {
         </footer>
       </main>
 
-      {sheetOpen && <CallSheet names={names} entry={entry} last={lastCall.current} onAdd={addCall} onClose={() => setSheetOpen(false)} />}
       {confirm && (() => {
         const c = confirmCopy();
         return <ConfirmModal title={c.title} text={c.text} confirmLabel={c.label} danger={c.danger} onConfirm={c.run} onClose={() => setConfirm(null)} />;
