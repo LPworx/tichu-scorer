@@ -1,6 +1,6 @@
 // Tichu Scorer service worker
 // Bump CACHE_VERSION whenever you change app.js / index.html to force clients to refresh.
-const CACHE_VERSION = "tichu-v19";
+const CACHE_VERSION = "tichu-v20";
 const ASSETS = [
   "./",
   "./index.html",
@@ -20,11 +20,11 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
-// Remove old caches on activate.
+// Remove this app's old caches on activate. Other lpworx.com apps share the same cache storage.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => /^tichu-v\d+$/.test(k) && k !== CACHE_VERSION).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -40,8 +40,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_VERSION).then((c) => c.put("./index.html", copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_VERSION).then((c) => c.put("./index.html", copy));
+          }
           return res;
         })
         .catch(() => caches.match("./index.html"))
@@ -56,8 +58,10 @@ self.addEventListener("fetch", (event) => {
       caches.match(req).then((cached) => {
         const network = fetch(req)
           .then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+            }
             return res;
           })
           .catch(() => cached);
